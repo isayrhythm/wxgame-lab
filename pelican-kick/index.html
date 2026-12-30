@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>鹈鹕踹大货车 · 两轮狂飙</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 顶部 HUD -->
+    <header class="hud-top">
+      <div class="hud-left">
+        <a class="icon-btn back-btn" href="../" title="返回小游戏大厅">← 大厅</a>
+        <div class="stat-pill money-pill">
+          <span class="pill-icon">💰</span>
+          <strong id="hud-money">0</strong>
+        </div>
+        <div class="stat-pill kicks-pill">
+          <span class="pill-icon">🚚💥</span>
+          <strong id="hud-kicks">0</strong>
+        </div>
+        <div class="stat-pill airbag-pill hidden" id="hud-airbag-wrap" title="防创飞气囊">
+          <span class="pill-icon">🛡️</span>
+          <strong id="hud-airbag">0</strong>
+        </div>
+        <div class="stat-pill ln2-pill" id="hud-ln2-wrap" title="超低温液氮瓶（按 E 突破限速无限加速）">
+          <span class="pill-icon">❄️</span>
+          <strong id="hud-ln2">0</strong>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="speed-box" id="speed-box">
+          <div class="speed-num"><span id="hud-speed">0</span><small id="hud-speed-unit">km/h</small></div>
+          <div class="vehicle-tag" id="hud-vehicle">Lv.1 经典公路自行车</div>
+        </div>
+        <div class="lane-indicator danger" id="hud-lane">⚠️ 全程逆行 · 左右两道全来大货车！</div>
+      </div>
+
+      <div class="hud-right">
+        <button class="icon-btn" id="btn-garage" type="button">🔧 车库</button>
+        <button class="icon-btn" id="btn-sound" type="button" title="开关音效">🔊</button>
+      </div>
+    </header>
+
+    <!-- 左侧连击与氮气 -->
+    <div class="side-widgets">
+      <div class="combo-badge hidden" id="combo-badge">
+        <span class="combo-num" id="combo-num">x2</span>
+        <span class="combo-label">连踹 COMBO</span>
+      </div>
+      <div class="nitro-widget hidden" id="nitro-widget">
+        <div class="nitro-label">🔥 氮气能量</div>
+        <div class="nitro-track"><div class="nitro-fill" id="nitro-fill"></div></div>
+      </div>
+      <div class="ln2-widget hidden" id="ln2-widget">
+        <div class="ln2-label"><span>❄️ 液氮无限加速</span><strong id="ln2-remain">8.0s</strong></div>
+        <div class="nitro-track"><div class="ln2-fill" id="ln2-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- 越靠近越赚：贪婪倍率极限雷达条（置于上方天空，绝不遮挡两轮车！） -->
+    <div class="timing-hud hidden" id="timing-hud">
+      <div class="timing-row">
+        <span class="timing-title" id="timing-title">🚚 百吨王迎面扑来 · 越晚踢越赚！</span>
+        <span class="timing-mult" id="timing-mult">×1.0</span>
+      </div>
+      <div class="timing-bar">
+        <div class="zone-safe-kick" id="zone-good"></div>
+        <div class="zone-greed-max" id="zone-perfect"></div>
+        <div class="zone-skull" title="再晚就被创飞！">💀</div>
+        <div class="timing-cursor" id="timing-cursor">🚚</div>
+      </div>
+      <div class="timing-scale">
+        <span>远 · 几乎没钱</span>
+        <span>中 · 稳健 1×~3×</span>
+        <span class="hot-tip">🔥 贴脸黑闪 4×~12×</span>
+      </div>
+    </div>
+
+    <!-- 底部操作按钮 -->
+    <div class="touch-controls" id="touch-controls">
+      <div class="steer-group">
+        <button class="ctrl-btn lane-btn" id="btn-left" type="button">
+          <strong>⬅️ 左逆行道</strong>
+          <small>左道踹货车</small>
+        </button>
+        <button class="ctrl-btn lane-btn" id="btn-right" type="button">
+          <strong>➡️ 右逆行道</strong>
+          <small>右道踹货车</small>
+        </button>
+      </div>
+      <div class="action-group">
+        <button class="ctrl-btn nitro-btn hidden" id="btn-nitro" type="button">
+          <strong>🔥 氮气</strong>
+          <small>Shift</small>
+        </button>
+        <button class="ctrl-btn ln2-btn empty" id="btn-ln2" type="button">
+          <strong>❄️ 液氮加速</strong>
+          <small id="btn-ln2-sub">E · 剩 0 瓶</small>
+        </button>
+        <button class="ctrl-btn kick-btn" id="btn-kick" type="button">
+          <strong>🦵 双脚飞踹！</strong>
+          <small>越贴脸金币越高</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- 创飞漫游宇宙时可选跳过按钮 -->
+    <button class="skip-crash-btn hidden" id="btn-skip-crash" type="button">⏭️ 跳过飞行 · 看结算</button>
+
+    <!-- 开场欢迎遮罩 -->
+    <div class="overlay" id="start-overlay">
+      <div class="modal hero-modal">
+        <div class="hero-badge">PELICAN vs 100-TON TRUCK · REMASTERED</div>
+        <h1>🏍️ 鹈鹕踹大货车</h1>
+        <p class="hero-desc">
+          骑上你的两轮神车在阳光乡间大道<strong>双向全程逆行狂飙</strong>！<br />
+          <strong>左右两条车道都会源源不断迎面杀来百吨大货车</strong>——<br />
+          左右横跳躲避或迎面死磕，<strong>拖得越晚、贴脸越近再出脚，黑闪赏金高达 10 倍！</strong><br />
+          还能购买<strong>❄️ 10万/瓶液氮</strong>打破限速无限加速——万一没踢到，就准备<strong>直接飞出地球</strong>吧！
+        </p>
+        <div class="key-hints">
+          <span><kbd>A</kbd> / <kbd>←</kbd> 切左逆行道</span>
+          <span><kbd>D</kbd> / <kbd>→</kbd> 切右逆行道</span>
+          <span><kbd>Space</kbd> / 点击 越晚踢越赚</span>
+          <span><kbd>W</kbd> 加速 · <kbd>Shift</kbd> 氮气 · <kbd>E</kbd> 液氮无限加速</span>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-primary big" id="btn-start" type="button">🚀 跨上两轮车出发！</button>
+          <button class="btn-secondary" id="btn-open-garage-start" type="button">🔧 查看 6 阶两轮改装</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 创飞结算报告单 -->
+    <div class="overlay hidden" id="crash-overlay">
+      <div class="modal crash-modal">
+        <div class="crash-stamp" id="crash-tier-tag">💫 创飞事故报告</div>
+        <h2 id="crash-headline">你被百吨王一头创飞了！</h2>
+        <div class="crash-location-card">
+          <div class="loc-label">最终着陆地点</div>
+          <div class="loc-name" id="crash-location">村口小卖部遮阳棚</div>
+          <div class="loc-comment" id="crash-comment">老板顺手递来一瓶冰镇椰汁。</div>
+        </div>
+        <div class="crash-grid">
+          <div class="crash-stat">
+            <small>相对撞击车速</small>
+            <strong id="crash-rel-speed">142 km/h</strong>
+            <span id="crash-speed-detail">你 42 + 货车 100</span>
+          </div>
+          <div class="crash-stat">
+            <small>创飞最高海拔</small>
+            <strong id="crash-altitude">128 m</strong>
+            <span id="crash-best-alt">最高纪录 128 m</span>
+          </div>
+          <div class="crash-stat">
+            <small>水平飞行距离</small>
+            <strong id="crash-distance">412 m</strong>
+            <span>空中转体 1080°</span>
+          </div>
+          <div class="crash-stat">
+            <small>本局踹飞收益</small>
+            <strong id="crash-earned">+¥ 0</strong>
+            <span id="crash-kicks-run">踢飞 0 辆大货车</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-primary" id="btn-retry" type="button">🔥 不服！再来一把</button>
+          <button class="btn-gold" id="btn-crash-garage" type="button">🔧 进车库花钱升级</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 车库与道具升级弹窗 -->
+    <div class="overlay hidden" id="garage-overlay">
+      <div class="modal garage-modal">
+        <div class="garage-header">
+          <div>
+            <h2>🔧 鹈鹕两轮改装车库</h2>
+            <p class="garage-sub">只有踢飞大货车才能赚钱！从自行车一路改到双发核动力喷气两轮</p>
+          </div>
+          <div class="garage-right">
+            <div class="garage-wallet">
+              <span>💰</span>
+              <strong id="garage-money">0</strong>
+            </div>
+            <button class="close-x" id="btn-close-garage" type="button" aria-label="关闭车库">✕</button>
+          </div>
+        </div>
+
+        <div class="garage-tabs four-tabs">
+          <button class="tab-btn active" data-tab="vehicles" type="button">🏍️ 两轮座驾</button>
+          <button class="tab-btn" data-tab="skins" type="button">🌈 鹈鹕皮肤</button>
+          <button class="tab-btn" data-tab="gear" type="button">🧢 围巾/帽/衣/锁鞋</button>
+          <button class="tab-btn" data-tab="upgrades" type="button">⚡ 能力道具</button>
+        </div>
+
+        <div class="garage-list" id="garage-list"></div>
+
+        <div class="garage-footer">
+          <button class="btn-ghost-danger" id="btn-reset-save" type="button">重置存档</button>
+          <button class="btn-primary" id="btn-garage-go" type="button">🚀 骑上战车继续狂飙</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./game.js?v=5"></script>
+</body>
+</html>
